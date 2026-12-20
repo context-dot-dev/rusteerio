@@ -3175,30 +3175,42 @@ mod tests {
 
     #[test]
     fn per_operation_selection_options_restore_after_success_and_errors() {
-        let document = NativeDocument::parse("<input checked><a href='/path'>link</a>", false);
-        let input = document.select_ids("input", None).unwrap()[0];
-        let xml = document
-            .op(
-                "attr".into(),
-                serde_json::json!({"ids":[input],"name":"checked","options":{"xmlMode":true}})
-                    .to_string(),
-            )
-            .unwrap();
-        assert_eq!(xml, "\"\"");
-        assert!(document
-            .op(
-                "matches".into(),
-                serde_json::json!({"ids":[input],"selector":":unknown","options":{"xmlMode":true}})
-                    .to_string()
-            )
-            .is_err());
-        let html = document
-            .op(
-                "attr".into(),
-                serde_json::json!({"ids":[input],"name":"checked"}).to_string(),
-            )
-            .unwrap();
-        assert_eq!(html, "\"checked\"");
+        for materialize_arena in [false, true] {
+            let document = NativeDocument::parse("<input checked><a href='/path'>link</a>", false);
+            if materialize_arena {
+                document.ensure_arena().unwrap();
+            }
+            let input = document.select_ids("input", None).unwrap()[0];
+            let xml = document
+                .op(
+                    "attr".into(),
+                    serde_json::json!({"ids":[input],"name":"checked","options":{"xmlMode":true}})
+                        .to_string(),
+                )
+                .unwrap();
+            assert_eq!(xml, "\"\"");
+            let html = document
+                .op(
+                    "attr".into(),
+                    serde_json::json!({"ids":[input],"name":"checked"}).to_string(),
+                )
+                .unwrap();
+            assert_eq!(html, "\"checked\"");
+            assert!(document
+                .op(
+                    "matches".into(),
+                    serde_json::json!({"ids":[input],"selector":":unknown","options":{"xmlMode":true}})
+                        .to_string()
+                )
+                .is_err());
+            let html = document
+                .op(
+                    "attr".into(),
+                    serde_json::json!({"ids":[input],"name":"checked"}).to_string(),
+                )
+                .unwrap();
+            assert_eq!(html, "\"checked\"");
+        }
     }
 
     #[test]
